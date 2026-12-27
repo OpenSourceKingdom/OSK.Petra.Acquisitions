@@ -34,7 +34,7 @@ internal class AcquisitionChoice(AcquisitionHubGroup hubGroup, IAcquisitionHub h
             ? queue.AcquisitionsInProgress.Select(holdState => new AcquisitionProgress(holdState.Hold.GetPercentageComplete()))
             : [];
 
-    public bool IsAvailable { get; private set; } = IsChoiceAvailable(pathAcquisition, choiceDefinition, acquirer, hubGroup.AcquisitionState, hubGroup.ServiceProvider);
+    public bool IsAvailable => IsChoiceAvailable(pathAcquisition, choiceDefinition, acquirer, hubGroup.AcquisitionState, hubGroup.ServiceProvider);
 
     public ProvisionExpenditureSummary NextExpenditure { get; private set; } = GetExpenditureSummary(hubGroup, hub, acquirer, pathAcquisition, choiceDefinition, []);
 
@@ -50,7 +50,6 @@ internal class AcquisitionChoice(AcquisitionHubGroup hubGroup, IAcquisitionHub h
 
     public override void Update(IEnumerable<Provision> provisions)
     {
-        IsAvailable = IsChoiceAvailable(pathAcquisition, choiceDefinition, acquirer, hubGroup.AcquisitionState, hubGroup.ServiceProvider);
         NextExpenditure = GetExpenditureSummary(hubGroup, hub, acquirer, pathAcquisition, choiceDefinition, provisions);
     }
 
@@ -68,7 +67,7 @@ internal class AcquisitionChoice(AcquisitionHubGroup hubGroup, IAcquisitionHub h
 
     private static bool IsChoiceAvailable(IAcquisitionDefinition pathAcquisition, IAcquisitionDefinition choiceDefinition, IAcquirer acquirer, OwnerAcquisitionState acquisitionState, IServiceProvider serviceProvider)
     {
-        var context = new AcquisitionRequirementContext(acquirer, choiceDefinition.Acquireable, acquisitionState, serviceProvider);
+        var context = new AcquisitionRequirementContext(acquirer, pathAcquisition.Acquireable.Id, choiceDefinition.Acquireable, acquisitionState, serviceProvider);
 
         return IsWithinLimit(pathAcquisition, choiceDefinition, acquisitionState) && choiceDefinition.Configuration.Requirements.All(requirement => requirement.IsMet(context));
     }

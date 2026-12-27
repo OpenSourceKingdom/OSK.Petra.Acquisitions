@@ -27,19 +27,8 @@ public interface IAcquisitionView
     IReadOnlyCollection<IAcquisition> Acquisitions { get; }
 
     /// <summary>
-    /// Updates the internal availability related information based on continual provision change for a user
+    /// Updates the expenditure information for the choices within the view, based on continual provision change for a user
     /// </summary>
     /// <param name="provisions">The currently available provisions for choices within the view</param>
     void Update(IEnumerable<Provision> provisions);
-
-    /// <summary>
-    /// Updates the internal availability related information for potential changes.
-    /// </summary>
-    /// <remarks>
-    /// 💡Notes:
-    /// <list type="bullet">
-    /// <item>This will utilize the previous provisions as the provision value</item>
-    /// </list>
-    /// </remarks>
-    void Refresh();
 }

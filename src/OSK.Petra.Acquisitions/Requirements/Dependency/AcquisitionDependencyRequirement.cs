@@ -23,8 +23,21 @@ public class AcquisitionDependencyRequirement(IEnumerable<AcquisitionDependency>
         var met = dependencies
                     // Dependency can not require itself
                     .Where(dependency => dependency.AcquireableId != context.Acquireable.Id)
-                    .All(dependency => context.TryGetChoiceProgression(dependency.AcquisitionPathId, dependency.AcquireableId, out var choiceTierProgression) && choiceTierProgression.Value.TotalAcquisitions >= dependency.RequiredAcquisitionCount);
+                    .All(dependency => IsSatisfied(context, dependency));
         return met;
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static bool IsSatisfied(AcquisitionRequirementContext context, AcquisitionDependency dependency)
+    {
+        var hasProgression = dependency.AcquisitionPathId.HasValue
+            ? context.TryGetChoiceProgression(dependency.AcquisitionPathId.Value, dependency.AcquireableId, out var progression)
+            : context.TryGetChoiceProgression(dependency.AcquireableId, out progression);
+
+        return hasProgression && progression!.Value.TotalAcquisitions >= dependency.RequiredAcquisitionCount;
     }
 
     #endregion
