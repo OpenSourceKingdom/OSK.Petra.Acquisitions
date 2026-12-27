@@ -3,6 +3,7 @@ using OSK.Petra.Acquisitions.Internal.Services;
 using OSK.Petra.Acquisitions.Models;
 using OSK.Petra.Acquisitions.Ports;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -16,7 +17,7 @@ internal static class SharedAcquisitionPool
     private readonly record struct ChoiceSetKey(Guid HubId, IAcquirer Acquirer, Guid RootId);
     private static readonly ConditionalWeakTable<AcquisitionHubGroup, Dictionary<ChoiceSetKey, Dictionary<Guid, AcquisitionChoice>>> _choiceCache = new();
 
-    private static readonly Dictionary<Guid, AcquisitionInformation> _choiceInformationLookup = [];
+    private static readonly ConcurrentDictionary<Guid, AcquisitionInformation> _choiceInformationLookup = [];
 
     #endregion
 

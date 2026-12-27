@@ -2,7 +2,9 @@
 using OSK.Petra.Acquisitions.Internal.Models;
 using OSK.Petra.Acquisitions.Internal.Services;
 using OSK.Petra.Acquisitions.Models;
+using OSK.Petra.Acquisitions.Options;
 using OSK.Petra.Acquisitions.Ports;
+using OSK.Petra.Acquisitions.Requirements.Dependency;
 using OSK.Petra.Provisions.Models;
 
 namespace OSK.Petra.Acquisitions.UnitTests.Internal.Services;
@@ -757,6 +759,33 @@ public class AcquisitionHubGroupTests
         Assert.Null(acquisitionResult.Acquireable);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void InitiateAcquisition_PriorTiersAcquired_NextTierIsOnlyAvailableEdge(int acquiredTiers)
+    {
+        // Arrange
+        var mockHub = new Mock<IAcquisitionHub>();
+        mockHub.Setup(h => h.Id).Returns(Guid.NewGuid());
+        mockHub.Setup(h => h.GetAcquisitions()).Returns([BuildSinglePath(totalTiers: 4)]);
+        mockHub.Setup(h => h.Configuration).Returns(new AcquisitionHubConfiguration());
+
+        var view = _group.GetAcquisitionView(mockHub.Object, Mock.Of<IAcquirer>());
+        var path = Assert.IsType<AcquisitionPath>(Assert.Single(view.Acquisitions));
+        var choices = path.GetChoices().OrderBy(choice => choice.Tier).ToList();
+
+        // Act
+        foreach (var choice in choices.Take(acquiredTiers))
+        {
+            choice.InitiateAcquisition([]);
+        }
+
+        // Assert
+        var edge = Assert.Single(path.GetChoices(new AcquisitionPathSearchOptions().AvailableEdges()));
+        Assert.Equal(acquiredTiers, edge.Tier);
+    }
+
     #endregion
 
     #region CancelAcquisition
@@ -811,6 +840,34 @@ public class AcquisitionHubGroupTests
         Assert.NotNull(view);
         Assert.Equal(hub.Object, view.Hub);
         Assert.Equal(acquirer, view.Acquirer);
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static IAcquisitionDefinition BuildSinglePath(int totalTiers)
+    {
+        var ids = Enumerable.Range(0, totalTiers).Select(_ => Guid.NewGuid()).ToArray();
+
+        IAcquisitionDefinition? next = null;
+        for (var tier = totalTiers - 1; tier >= 0; tier--)
+        {
+            var id = ids[tier];
+            var mockDefinition = new Mock<IAcquisitionDefinition>();
+            mockDefinition.Setup(d => d.Acquireable).Returns(Mock.Of<IAcquireable>(a => a.Id == id));
+            mockDefinition.Setup(d => d.NextChoices).Returns(next is null ? [] : [next]);
+            mockDefinition.Setup(d => d.PreviousChoices).Returns([]);
+            mockDefinition.Setup(d => d.Configuration).Returns(new AcquisitionChoiceConfiguration()
+            {
+                MaxAcquisitionCount = 1,
+                Requirements = tier is 0 ? [] : [new AcquisitionDependencyRequirement([new(ids[tier - 1], 1)])]
+            });
+
+            next = mockDefinition.Object;
+        }
+
+        return next!;
     }
 
     #endregion

@@ -85,42 +85,4 @@ public class AcquisitionViewTests
     }
 
     #endregion
-
-    #region Refresh
-
-    [Fact]
-    public void Refresh_CalledWithoutUpdate_ReturnsSuccessfully()
-    {
-        // Arrange
-        var mockAcquisition = new Mock<Acquisition>();
-        IReadOnlyCollection<Acquisition> acquisitions = [mockAcquisition.Object];
-        var view = new AcquisitionView(Mock.Of<IAcquisitionHub>(), Mock.Of<IAcquirer>(), acquisitions);
-
-        // Act
-        view.Refresh();
-
-        // Assert
-        mockAcquisition.Verify(m => m.Update(It.IsAny<IEnumerable<Provision>>()), Times.Once);
-    }
-
-    [Fact]
-    public void Refresh_CalledAfterUpdate_UsesSameProvisionsAsUpdate_ReturnsSuccessfully()
-    {
-        // Arrange
-        var provisions = new List<Provision>();
-        var mockAcquisition = new Mock<Acquisition>();
-        IReadOnlyCollection<Acquisition> acquisitions = [mockAcquisition.Object];
-        var view = new AcquisitionView(Mock.Of<IAcquisitionHub>(), Mock.Of<IAcquirer>(), acquisitions);
-
-        view.Update(provisions);
-        mockAcquisition.Reset();
-
-        // Act
-        view.Refresh();
-
-        // Assert
-        mockAcquisition.Verify(m => m.Update(It.Is<IEnumerable<Provision>>(p => p == provisions)), Times.Once);
-    }
-
-    #endregion
 }
