@@ -1,7 +1,18 @@
 # OSK.Petra.Acquisitions
 
 Provides a system that is capable of handling a variety of acquisition scenarios and providing the means to display that data to a user within an application UI. At it's core, an acquisition is the process by which a thing is acquired. This can be
-a simple one time, immediate, purchase of an item to handling a queue system in which item purchases may cause a backlog of items that must be processed over time by the system. The acquisition system provides these core concepts:
+a simple one time, immediate, purchase of an item to handling a queue system in which item purchases may cause a backlog of items that must be processed over time by the system.
+
+## Packages
+
+| Package | What it contains |
+|---|---|
+| `OSK.Petra.Acquisitions` | The engine-agnostic acquisition system |
+| `OSK.Petra.Godot.Acquisitions` | Resources to configure acquisitions in Godot |
+
+## Concepts
+
+The acquisition system provides these core concepts:
 
 - `IAcquisitionHub`: The focal point of an acquisition process. The hub represents the location where a collection of acquisitions may be retrieved and interacted with.
 - `IAcquirer`: The initiator of an acquisition process. An acquirer interacts with a hub in order to determine what will be acquired. The acquirer can represent either a collective whole (e.g. a player) or an individual (e.g. player character).
@@ -29,4 +40,23 @@ The system is designed to allow for creating varying types of acquisition holds 
 
 ### Requirements
 
-- `Dependency`: a requirement that prevents the availability of an acquisition process if one or more dependencies are not acquired by the owner of the acquirer. 
+- `Dependency`: a requirement that prevents the availability of an acquisition process if one or more dependencies are not acquired by the owner of the acquirer.
+
+## Godot
+
+Register the acquisition system with `AddGodotAcquisitions`. Acquisitions, such as purchase options, tech and tech trees, are configured with
+resources:
+
+- `AcquisitionDefinitionResource`: an acquisition, with what can be acquired, its configuration and the choices that follow it. Each of those
+  choices automatically requires this one.
+- `AcquisitionConfigurationResource`: the limits, requirements, costs and holds of an acquisition.
+- `ScalingProvisionCostProviderResource`: costs that can scale with the amount that was acquired, using the formulas of
+  [OSK.Petra.Math](https://github.com/OpenSourceKingdom/OSK.Petra.Math).
+- `TimerHoldProviderResource`: a timer hold, which can scale in the same way.
+- `AcquisitionDependencyRequirementResource`: a requirement on other acquisitions.
+
+# Documentation
+A [Docs Page](https://opensourcekingdom.github.io/OSK.Petra.Acquisitions/index.html) is available to help with code search
+
+# Contributions and Issues
+Any and all contributions are appreciated! Please be sure to follow the branch naming convention OSK-{issue number}-{deliminated}-{branch}-{name} as current workflows rely on it for automatic issue closure. Please submit issues for discussion and tracking using the github issue tracker.
