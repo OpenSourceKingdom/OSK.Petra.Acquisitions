@@ -74,7 +74,7 @@ internal class AcquisitionChoice(AcquisitionHubGroup hubGroup, IAcquisitionHub h
 
     private static bool IsWithinLimit(IAcquisitionDefinition pathAcquisition, IAcquisitionDefinition choiceDefinition, OwnerAcquisitionState acquisitionState)
         => !choiceDefinition.Configuration.MaxAcquisitionCount.HasValue || !acquisitionState.TryGetPathState(pathAcquisition.Acquireable.Id, out var pathState) || !pathState.TryGetChoiceState(choiceDefinition.Acquireable.Id, out var choiceState)
-            || choiceDefinition.Configuration.MaxAcquisitionCount > choiceState.TotalAcquisitions;
+            || choiceDefinition.Configuration.MaxAcquisitionCount > choiceState.TotalStartedAcquisitions;
 
     #endregion
 }

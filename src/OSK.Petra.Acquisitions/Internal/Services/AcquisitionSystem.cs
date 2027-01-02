@@ -83,7 +83,7 @@ internal class AcquisitionSystem(IServiceProvider serviceProvider) : IAcquisitio
 
     public void Update(TimeSpan deltaTime)
     {
-        foreach (var manager in _hubManagers.Values)
+        foreach (var manager in _hubManagers.Values.ToArray())
         {
             manager.Update(deltaTime);
         }

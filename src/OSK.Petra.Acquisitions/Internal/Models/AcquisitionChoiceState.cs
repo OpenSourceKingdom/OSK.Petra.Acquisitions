@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace OSK.Petra.Acquisitions.Internal.Models;
 
@@ -12,6 +13,8 @@ internal class AcquisitionChoiceState
     public required Guid AcquireableId { get; init; }
 
     public long TotalAcquisitions { get; set; }
+
+    public long TotalStartedAcquisitions => TotalAcquisitions + HubQueues.Values.Sum(queue => queue.TotalQueuedAcquisitions);
 
     public Dictionary<Guid, AcquisitionHubQueueState> HubQueues { get; init; } = [];
 

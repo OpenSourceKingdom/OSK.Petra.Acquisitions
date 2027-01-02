@@ -24,8 +24,7 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
 		<PackageReference Include="OSK.Hexagonal.MetaData" Version="1.0.0" />
-		<PackageReference Include="OSK.Extensions.Petra.Calculators.Provisions" Version="0.2.0" />
-		<PackageReference Include="OSK.Petra.Provisions" Version="0.3.0" />
+		<PackageReference Include="OSK.Petra.Provisions" Version="0.4.0" />
 		<PackageReference Include="PolySharp" Version="1.16.0">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

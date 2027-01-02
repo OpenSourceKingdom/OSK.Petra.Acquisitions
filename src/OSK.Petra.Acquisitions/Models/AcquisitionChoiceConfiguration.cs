@@ -26,6 +26,7 @@ public class AcquisitionChoiceConfiguration
     /// 💡Notes:
     /// <list type="bullet">
     /// <item>A null count represents an endless acquisition amount</item>
+    /// <item>Acquisitions that are in progress or queued count towards the maximum</item>
     /// </list>
     /// </remarks>
     public int? MaxAcquisitionCount { get; init; }

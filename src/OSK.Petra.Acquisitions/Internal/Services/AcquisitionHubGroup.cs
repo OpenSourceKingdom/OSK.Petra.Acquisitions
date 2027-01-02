@@ -121,6 +121,12 @@ internal class AcquisitionHubGroup
             return AcquisitionResult.MaxAcquisitionsReached();
         }
 
+        var requirementContext = new AcquisitionRequirementContext(acquirer, pathAcquireable.Id, choiceDefinition.Acquireable, AcquisitionState, ServiceProvider);
+        if (!choiceDefinition.Configuration.Requirements.All(requirement => requirement.IsMet(requirementContext)))
+        {
+            return AcquisitionResult.RequirementsNotMet();
+        }
+
         var isQueued = false;
         if (IsConcurrencyLimitReached(hub, choiceState, choiceDefinition.Configuration))
         {
@@ -228,9 +234,10 @@ internal class AcquisitionHubGroup
             => pair.Value.PathState.ChoiceStates.Values.Select(state => new { AcquisitionInformation = pair.Value.AcquisitionInformation, ChoiceState = state, Choice = pair.Value.AcquisitionInformation.GetChoiceDefinition(state.AcquireableId) }))
                                                  .Where(pair => pair.ChoiceState is not null);
 
-        foreach (var hub in _hubs.Values)
+        // Copied because hubs can be added or removed while an acquisition is processed
+        foreach (var hub in _hubs.Values.ToArray())
         {
-            foreach (var pair in choiceStatePairs)
+            foreach (var pair in choiceStatePairs.ToArray())
             {
                 if (!pair.ChoiceState.TryGetHubQueue(hub.Id, out var hubQueue))
                 {
@@ -244,6 +251,12 @@ internal class AcquisitionHubGroup
 
                 for (var index = hubQueue.AcquisitionsInProgress.Count - 1; index >= 0; index--)
                 {
+                    // Acquisitions can be cancelled while another one is processed
+                    if (index >= hubQueue.AcquisitionsInProgress.Count)
+                    {
+                        continue;
+                    }
+
                     var acquisitionHoldState = hubQueue.AcquisitionsInProgress[index];
                     var holdStatus = acquisitionHoldState.Hold.Update(ServiceProvider, deltaTime);
                     if (holdStatus is not AcquisitionHoldStatus.Active)
@@ -263,7 +276,7 @@ internal class AcquisitionHubGroup
     private bool IsMaxAcquisitionsReached(AcquisitionChoiceState choiceState, AcquisitionChoiceConfiguration choiceConfiguration)
     {
         return choiceConfiguration.MaxAcquisitionCount.HasValue
-            ? choiceState.TotalAcquisitions >= choiceConfiguration.MaxAcquisitionCount
+            ? choiceState.TotalStartedAcquisitions >= choiceConfiguration.MaxAcquisitionCount
             : false;
     }
 
@@ -313,7 +326,7 @@ internal class AcquisitionHubGroup
         var success = holdStatus is AcquisitionHoldStatus.Released;
         hub.ProcessAcquisition(new(acquirer, acquisitionInformation.PathType, acquisitionInformation.RootDefinition.Acquireable, choice.Acquireable, state.TotalAcquisitions, funds, success, ServiceProvider));
 
-        if (state.TryGetHubQueue(hub.Id, out var hubQueue))
+        if (state.TryGetHubQueue(hub.Id, out var hubQueue) && !IsConcurrencyLimitReached(hub, state, choice.Configuration))
         {
             hubQueue.StartNextAcquisition();
         }

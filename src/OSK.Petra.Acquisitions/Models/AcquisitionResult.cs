@@ -44,6 +44,12 @@ public class AcquisitionResult
     /// <returns>The result</returns>
     public static AcquisitionResult MaxAcquisitionsReached() => new(AcquisitionOutcome.MaxAcquisitionsReached);
 
+    /// <summary>
+    /// Creates an acquisition result that failed because the requirements were not met
+    /// </summary>
+    /// <returns>The result</returns>
+    public static AcquisitionResult RequirementsNotMet() => new(AcquisitionOutcome.RequirementsNotMet);
+
     #endregion
 
     #region Variables
