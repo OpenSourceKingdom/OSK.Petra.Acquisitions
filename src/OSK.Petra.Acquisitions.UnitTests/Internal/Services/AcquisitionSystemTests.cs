@@ -204,5 +204,59 @@ public class AcquisitionSystemTests
         _system.Update(TimeSpan.FromSeconds(1));
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public void Update_HubAddedDuringProcessing_AddsHub(int newHubOwnerId, bool sameGroup)
+    {
+        // Arrange
+        var hold = Mock.Of<IAcquisitionHold>(h => h.Update(It.IsAny<IServiceProvider>(), It.IsAny<TimeSpan>()) == AcquisitionHoldStatus.Released);
+        var definition = BuildDefinition(hold);
+        var groupId = Guid.NewGuid();
+        var hub = BuildHub(1, groupId, definition);
+        var newHub = BuildHub(newHubOwnerId, sameGroup ? groupId : Guid.NewGuid(), definition);
+        hub.Setup(h => h.ProcessAcquisition(It.IsAny<AcquisitionCompleteContext>()))
+            .Callback(() => _system.GetAcquisitionView(newHub.Object, Mock.Of<IAcquirer>()));
+
+        var view = _system.GetAcquisitionView(hub.Object, Mock.Of<IAcquirer>());
+        Assert.IsAssignableFrom<IAcquisitionChoice>(view.Acquisitions.Single()).InitiateAcquisition([]);
+
+        // Act
+        _system.Update(TimeSpan.FromSeconds(1));
+
+        // Assert
+        Assert.True(_system.RemoveHub(newHub.Object));
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static IAcquisitionDefinition BuildDefinition(IAcquisitionHold hold)
+    {
+        var acquireable = Mock.Of<IAcquireable>(a => a.Id == Guid.NewGuid());
+        var holdProvider = Mock.Of<IAcquisitionHoldProvider>(provider => provider.GetHold(It.IsAny<HubAcquisitionContext>()) == hold);
+        var mockDefinition = new Mock<IAcquisitionDefinition>();
+        mockDefinition.Setup(d => d.Acquireable).Returns(acquireable);
+        mockDefinition.Setup(d => d.NextChoices).Returns([]);
+        mockDefinition.Setup(d => d.PreviousChoices).Returns([]);
+        mockDefinition.Setup(d => d.Configuration).Returns(new AcquisitionChoiceConfiguration() { AcquisitionHoldProvider = holdProvider });
+
+        return mockDefinition.Object;
+    }
+
+    private static Mock<IAcquisitionHub> BuildHub(int ownerId, Guid groupId, IAcquisitionDefinition definition)
+    {
+        var mockHub = new Mock<IAcquisitionHub>();
+        mockHub.Setup(h => h.OwnerId).Returns(ownerId);
+        mockHub.Setup(h => h.Id).Returns(Guid.NewGuid());
+        mockHub.Setup(h => h.GroupId).Returns(groupId);
+        mockHub.Setup(h => h.GetAcquisitions()).Returns([definition]);
+        mockHub.Setup(h => h.Configuration).Returns(new AcquisitionHubConfiguration());
+
+        return mockHub;
+    }
+
     #endregion
 }

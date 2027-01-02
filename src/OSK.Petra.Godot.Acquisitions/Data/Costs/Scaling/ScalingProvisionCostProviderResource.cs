@@ -63,7 +63,7 @@ public partial class ScalingProvisionCostProviderResource : AcquisitionCostProvi
     {
         if (_scaler is null)
         {
-            var scalingStrategies = _scalingStrategyOverrides?.Where(formula => formula is { Formula: not null, Provision: not null })
+            var scalingStrategies = (_scalingStrategyOverrides ?? []).Where(formula => formula is { Formula: not null, Provision: not null })
                 .DistinctBy(strategy => strategy.Provision.Id)
                 .Select(strategy => strategy.ToStrategy());
 

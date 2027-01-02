@@ -7,6 +7,7 @@ namespace OSK.Petra.Godot.Acquisitions.Data.Requirements.Dependency;
 /// The choice dependency to apply to a requirement
 /// </summary>
 [GlobalClass]
+[Tool]
 public partial class AcquisitionDependencyResource: Resource
 {
     #region Variables

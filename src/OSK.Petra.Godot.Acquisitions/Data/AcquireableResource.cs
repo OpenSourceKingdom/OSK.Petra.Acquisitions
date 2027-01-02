@@ -9,6 +9,7 @@ namespace OSK.Petra.Godot.Acquisitions.Data;
 /// The thing that can be acquired
 /// </summary>
 [GlobalClass]
+[Tool]
 public partial class AcquireableResource : Resource, IAcquireable
 {
     #region Variables

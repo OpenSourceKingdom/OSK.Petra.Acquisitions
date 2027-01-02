@@ -26,5 +26,10 @@ public enum AcquisitionOutcome
     /// <summary>
     /// The maximum number of acquisitions for the acquireable has been reached
     /// </summary>
-    MaxAcquisitionsReached
+    MaxAcquisitionsReached,
+
+    /// <summary>
+    /// The requirements of the acquireable are not met
+    /// </summary>
+    RequirementsNotMet
 }

@@ -122,7 +122,7 @@ public partial class AcquisitionDefinitionResource : Resource, IAcquisitionDefin
     public IAcquireable Acquireable => AcquireableResource;
 
     /// <inheritdoc/>
-    public ICollection<IAcquisitionDefinition> NextChoices => _choices;
+    public ICollection<IAcquisitionDefinition> NextChoices => _choices ?? [];
 
     /// <inheritdoc/>
     public ICollection<IAcquisitionDefinition> PreviousChoices => _previousDefinitions;

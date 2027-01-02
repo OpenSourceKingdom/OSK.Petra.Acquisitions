@@ -192,6 +192,28 @@ public class AcquisitionHubGroupTests
         _group.Update(TimeSpan.FromSeconds(1));
     }
 
+    [Fact]
+    public void Update_AcquisitionsCancelledDuringProcessing_CompletesOnlyTheRemainingAcquisition()
+    {
+        // Arrange
+        var acquirer = Mock.Of<IAcquirer>();
+        var hold = Mock.Of<IAcquisitionHold>(h => h.Update(It.IsAny<IServiceProvider>(), It.IsAny<TimeSpan>()) == AcquisitionHoldStatus.Released);
+        var mockHub = BuildHub(new() { AcquisitionHoldProvider = BuildHoldProvider(hold) }, new() { MaxConcurrentAcquisitions = null });
+        var choice = GetChoice(mockHub.Object, acquirer);
+        mockHub.Setup(h => h.ProcessAcquisition(It.Is<AcquisitionCompleteContext>(context => context.Success)))
+            .Callback(() => choice.CancelAcquisition());
+
+        choice.InitiateAcquisition([]);
+        choice.InitiateAcquisition([]);
+
+        // Act
+        _group.Update(TimeSpan.FromSeconds(1));
+
+        // Assert
+        mockHub.Verify(h => h.ProcessAcquisition(It.Is<AcquisitionCompleteContext>(context => context.Success)), Times.Once);
+        Assert.Equal(0, choice.TotalInProgress);
+    }
+
     #endregion
 
     #region InitiateAcquisition
@@ -786,6 +808,40 @@ public class AcquisitionHubGroupTests
         Assert.Equal(acquiredTiers, edge.Tier);
     }
 
+    [Fact]
+    public void InitiateAcquisition_RequirementNotMet_ReturnsRequirementsNotMet()
+    {
+        // Arrange
+        var requirement = new AcquisitionDependencyRequirement([new AcquisitionDependency(Guid.NewGuid(), 1)]);
+        var mockHub = BuildHub(new() { Requirements = [requirement] }, new());
+        var choice = GetChoice(mockHub.Object, Mock.Of<IAcquirer>());
+
+        // Act
+        var result = choice.InitiateAcquisition([]);
+
+        // Assert
+        Assert.False(result.Success);
+        Assert.Equal(AcquisitionOutcome.RequirementsNotMet, result.Outcome);
+        mockHub.Verify(h => h.ProcessAcquisition(It.IsAny<AcquisitionCompleteContext>()), Times.Never);
+    }
+
+    [Fact]
+    public void InitiateAcquisition_MaxAcquisitionsInProgress_ReturnsMaxAcquisitionsReached()
+    {
+        // Arrange
+        var mockHub = BuildHub(new() { MaxAcquisitionCount = 1, AcquisitionHoldProvider = BuildHoldProvider(Mock.Of<IAcquisitionHold>()) }, new());
+        var choice = GetChoice(mockHub.Object, Mock.Of<IAcquirer>());
+        choice.InitiateAcquisition([]);
+
+        // Act
+        var result = choice.InitiateAcquisition([]);
+
+        // Assert
+        Assert.Equal(AcquisitionOutcome.MaxAcquisitionsReached, result.Outcome);
+        Assert.False(choice.IsAvailable);
+        Assert.False(choice.IsComplete);
+    }
+
     #endregion
 
     #region CancelAcquisition
@@ -820,6 +876,24 @@ public class AcquisitionHubGroupTests
         Assert.Throws<ArgumentNullException>(() => _group.CancelAcquisition(hub, acquirer, path, null!));
     }
 
+    [Fact]
+    public void CancelAcquisition_MultiplePending_DoesNotExceedConcurrencyLimit()
+    {
+        // Arrange
+        var mockHub = BuildHub(new() { AcquisitionHoldProvider = BuildHoldProvider(Mock.Of<IAcquisitionHold>()) }, new() { MaxConcurrentAcquisitions = 1 });
+        var choice = GetChoice(mockHub.Object, Mock.Of<IAcquirer>());
+        choice.InitiateAcquisition([]);
+        choice.InitiateAcquisition([]);
+        choice.InitiateAcquisition([]);
+
+        // Act
+        choice.CancelAcquisition();
+
+        // Assert
+        Assert.Equal(1, choice.TotalInProgress);
+        Assert.Equal(1, choice.TotalQueued);
+    }
+
     #endregion
 
     #region GetAcquisitionView
@@ -845,6 +919,29 @@ public class AcquisitionHubGroupTests
     #endregion
 
     #region Helpers
+
+    private IAcquisitionChoice GetChoice(IAcquisitionHub hub, IAcquirer acquirer)
+        => Assert.IsAssignableFrom<IAcquisitionChoice>(Assert.Single(_group.GetAcquisitionView(hub, acquirer).Acquisitions));
+
+    private static IAcquisitionHoldProvider BuildHoldProvider(IAcquisitionHold hold)
+        => Mock.Of<IAcquisitionHoldProvider>(provider => provider.GetHold(It.IsAny<HubAcquisitionContext>()) == hold);
+
+    private static Mock<IAcquisitionHub> BuildHub(AcquisitionChoiceConfiguration choiceConfiguration, AcquisitionHubConfiguration hubConfiguration)
+    {
+        var acquireable = Mock.Of<IAcquireable>(a => a.Id == Guid.NewGuid());
+        var mockDefinition = new Mock<IAcquisitionDefinition>();
+        mockDefinition.Setup(d => d.Acquireable).Returns(acquireable);
+        mockDefinition.Setup(d => d.NextChoices).Returns([]);
+        mockDefinition.Setup(d => d.PreviousChoices).Returns([]);
+        mockDefinition.Setup(d => d.Configuration).Returns(choiceConfiguration);
+
+        var mockHub = new Mock<IAcquisitionHub>();
+        mockHub.Setup(h => h.Id).Returns(Guid.NewGuid());
+        mockHub.Setup(h => h.GetAcquisitions()).Returns([mockDefinition.Object]);
+        mockHub.Setup(h => h.Configuration).Returns(hubConfiguration);
+
+        return mockHub;
+    }
 
     private static IAcquisitionDefinition BuildSinglePath(int totalTiers)
     {

@@ -3,6 +3,7 @@ using OSK.Petra.Acquisitions.Models;
 using OSK.Petra.Acquisitions.Ports;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OSK.Petra.Acquisitions.Internal.Services;
 
@@ -42,7 +43,7 @@ internal class AcquisitionOwnerHubManager(int ownerId, OwnerAcquisitionState own
 
     public void Update(TimeSpan deltaTime)
     {
-        foreach (var hubGroup in _hubGroups.Values)
+        foreach (var hubGroup in _hubGroups.Values.ToArray())
         {
             hubGroup.Update(deltaTime);
         }

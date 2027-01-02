@@ -9,6 +9,7 @@ namespace OSK.Petra.Godot.Acquisitions.Data.Costs.Scaling;
 /// Provides configuration for creating scaling strategies
 /// </summary>
 [GlobalClass]
+[Tool]
 public partial class ProvisionScalingStrategyResource : Resource
 {
     #region Variables

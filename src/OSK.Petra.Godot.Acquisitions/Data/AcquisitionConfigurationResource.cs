@@ -91,7 +91,7 @@ public partial class AcquisitionConfigurationResource: Resource
 
     private IEnumerable<IAcquisitionRequirement> BuildRequirements()
     {
-        var validRequirements = _requirements.Where(requirement => requirement is not null);
+        var validRequirements = (_requirements ?? []).Where(requirement => requirement is not null);
 
         if (_parentDefinition is not null)
         {
